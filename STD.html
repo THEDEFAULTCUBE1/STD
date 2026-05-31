@@ -1,0 +1,2049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S.T.D. OS — Sovereign Tactical Division</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #060808;
+  --deep:     #090c09;
+  --panel:    #0e1209;
+  --surface:  #131808;
+  --border:   #1e2810;
+  --border2:  #2c3a14;
+  --olive:    #3a4818;
+  --olive2:   #5a6a28;
+  --khaki:    #7a8248;
+  --dirt:     #4c3a1e;
+  --amber:    #c08008;
+  --amber2:   #daa018;
+  --amber3:   #f4c040;
+  --red:      #7a1010;
+  --red2:     #b81818;
+  --red3:     #ee1818;
+  --green:    #2a5c18;
+  --green2:   #4a9228;
+  --green3:   #6abf40;
+  --text:     #8a9a60;
+  --text2:    #a8b878;
+  --text3:    #ccd890;
+  --textdim:  #3e4e20;
+  --textmute: #1e2808;
+  --mono:     'Share Tech Mono', monospace;
+  --display:  'Orbitron', sans-serif;
+  --body:     'Rajdhani', sans-serif;
+  --glow-a:   0 0 12px rgba(218,160,24,0.4);
+  --glow-r:   0 0 12px rgba(184,24,24,0.5);
+  --glow-g:   0 0 12px rgba(74,146,40,0.4);
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  overflow-x: hidden;
+  cursor: none;
+  user-select: none;
+}
+
+/* ── NOISE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9996;
+  opacity: 0.4;
+  mix-blend-mode: overlay;
+}
+
+/* ── SCANLINES ── */
+#scanlines {
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 3px,
+    rgba(0,0,0,0.06) 3px,
+    rgba(0,0,0,0.06) 4px
+  );
+  pointer-events: none;
+  z-index: 9997;
+  animation: scanline-drift 8s linear infinite;
+}
+@keyframes scanline-drift {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 80px; }
+}
+
+/* ── VIGNETTE ── */
+#vignette {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.75) 100%);
+  pointer-events: none;
+  z-index: 9995;
+}
+
+/* ── CUSTOM CURSOR ── */
+#cursor-outer {
+  position: fixed;
+  width: 32px; height: 32px;
+  pointer-events: none;
+  z-index: 99999;
+  transform: translate(-50%,-50%);
+}
+#cursor-outer::before, #cursor-outer::after {
+  content: '';
+  position: absolute;
+  background: var(--amber2);
+  opacity: 0.9;
+}
+#cursor-outer::before { width: 1px; height: 100%; top:0; left:50%; transform: translateX(-50%); }
+#cursor-outer::after  { height:1px; width: 100%; top:50%; left:0; transform: translateY(-50%); }
+#cursor-dot {
+  position: fixed;
+  width: 4px; height: 4px;
+  background: var(--amber3);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 99999;
+  transform: translate(-50%,-50%);
+  box-shadow: var(--glow-a);
+}
+#cursor-ring {
+  position: fixed;
+  width: 14px; height: 14px;
+  border: 1px solid rgba(218,160,24,0.5);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 99998;
+  transform: translate(-50%,-50%);
+  transition: transform 0.05s, width 0.15s, height 0.15s, opacity 0.15s;
+}
+body.cursor-click #cursor-ring { width: 22px; height: 22px; opacity: 0; }
+
+/* ── AUDIO TOGGLE ── */
+#audio-btn {
+  position: fixed;
+  bottom: 28px;
+  right: 20px;
+  z-index: 8000;
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  color: var(--textdim);
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 2px;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: none;
+}
+#audio-btn:hover { border-color: var(--olive2); color: var(--amber2); }
+#audio-btn.muted { color: var(--red2); border-color: var(--red); }
+
+/* ── SIGNAL TICKER ── */
+#signal-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: 22px;
+  background: rgba(6,8,6,0.97);
+  border-top: 1px solid var(--border2);
+  z-index: 6000;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+.ticker-track {
+  display: flex;
+  gap: 0;
+  animation: ticker-scroll 55s linear infinite;
+  white-space: nowrap;
+}
+@keyframes ticker-scroll { from{transform:translateX(0);} to{transform:translateX(-50%);} }
+.ticker-item {
+  font-size: 8px;
+  letter-spacing: 2px;
+  padding: 0 32px;
+  color: var(--textdim);
+  border-right: 1px solid var(--border);
+}
+.ticker-item.alert { color: var(--red2); }
+.ticker-item.ok    { color: var(--green2); }
+.ticker-item.warn  { color: var(--amber); }
+
+/* ─────────────── BOOT SCREEN ─────────────── */
+#boot-screen {
+  position: fixed; inset: 0;
+  background: #000;
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+
+.boot-emblem {
+  position: relative;
+  width: 100px; height: 100px;
+  margin-bottom: 28px;
+  display: flex; align-items: center; justify-content: center;
+}
+.boot-emblem-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid;
+  animation: spin-boot linear infinite;
+}
+.ber-1 { width:100px;height:100px; border-color:rgba(90,106,40,0.5); animation-duration:6s; }
+.ber-2 { width:76px;height:76px; border-color:rgba(218,160,24,0.3); animation-duration:4s; animation-direction:reverse; border-style:dashed; }
+.boot-emblem-logo {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--amber2);
+  letter-spacing: 4px;
+  text-shadow: var(--glow-a);
+}
+@keyframes spin-boot { from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+
+.boot-logo {
+  font-family: var(--display);
+  font-size: clamp(42px,9vw,88px);
+  font-weight: 900;
+  letter-spacing: 20px;
+  color: var(--amber2);
+  text-shadow: 0 0 60px rgba(218,160,24,0.35), 0 0 120px rgba(218,160,24,0.1);
+  margin-bottom: 6px;
+  animation: boot-flicker-in 0.4s 0.2s both;
+}
+.boot-subtitle {
+  font-size: 9px;
+  letter-spacing: 4px;
+  color: #2a3010;
+  margin-bottom: 40px;
+  animation: boot-flicker-in 0.4s 0.6s both;
+}
+@keyframes boot-flicker-in {
+  0%   { opacity:0; }
+  25%  { opacity:0.7; }
+  50%  { opacity:0.1; }
+  75%  { opacity:0.9; }
+  100% { opacity:1; }
+}
+
+.boot-log {
+  width: 100%;
+  max-width: 580px;
+  font-size: 10px;
+  color: #2a3410;
+  line-height: 2.1;
+}
+.boot-line {
+  opacity: 0;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.boot-line::before {
+  content: '›';
+  color: var(--textdim);
+}
+.boot-badge {
+  margin-left: auto;
+  font-size: 8px;
+  padding: 1px 7px;
+  letter-spacing: 2px;
+}
+.boot-line.ok .boot-badge   { color: var(--green2); border: 1px solid var(--green); }
+.boot-line.warn .boot-badge { color: var(--amber); border: 1px solid var(--amber); }
+.boot-line.crit .boot-badge { color: var(--red2); border: 1px solid var(--red); box-shadow: var(--glow-r); animation: blink-badge 0.5s infinite; }
+@keyframes blink-badge { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+.boot-bar-track {
+  width: 100%;
+  max-width: 580px;
+  margin-top: 24px;
+  height: 2px;
+  background: var(--border);
+  position: relative;
+}
+.boot-bar {
+  height: 100%;
+  background: var(--amber2);
+  width: 0%;
+  box-shadow: var(--glow-a);
+  transition: width 0.15s ease;
+}
+.boot-bar-glow {
+  position: absolute;
+  right: 0; top: -3px;
+  width: 6px; height: 8px;
+  background: var(--amber3);
+  filter: blur(3px);
+  opacity: 0.8;
+}
+.boot-pct {
+  font-size: 8px;
+  color: var(--textdim);
+  margin-top: 6px;
+  letter-spacing: 2px;
+  max-width: 580px;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ─────────────── MAIN OS ─────────────── */
+#os { opacity:0; transition:opacity 0.9s; min-height:100vh; padding-bottom:22px; }
+#os.visible { opacity:1; }
+
+/* ── TASKBAR ── */
+#taskbar {
+  position: fixed; top:0; left:0; right:0;
+  height: 46px;
+  background: rgba(6,8,6,0.97);
+  border-bottom: 1px solid var(--border2);
+  display: flex; align-items: center;
+  padding: 0 16px;
+  z-index: 5000;
+  backdrop-filter: blur(4px);
+}
+.tb-logo {
+  display: flex; align-items: center; gap: 10px;
+  margin-right: 24px;
+  cursor: pointer;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  transition: border-color 0.2s;
+}
+.tb-logo:hover { border-color: var(--border2); }
+.tb-logo-img {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--olive2);
+  object-fit: cover;
+  filter: saturate(0.3) brightness(0.6) sepia(0.4);
+  transition: filter 0.3s;
+}
+.tb-logo:hover .tb-logo-img { filter: saturate(0.7) brightness(0.85); }
+.tb-logo-text {
+  font-family: var(--display);
+  font-size: 12px; font-weight: 700;
+  color: var(--amber2);
+  letter-spacing: 4px;
+}
+
+.tb-sep-v { width:1px; height:22px; background:var(--border2); margin-right:8px; }
+.tb-nav { display:flex; gap:1px; flex:1; }
+.tb-btn {
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: var(--textdim);
+  background: none;
+  border: none;
+  padding: 8px 14px;
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: all 0.18s;
+  position: relative;
+}
+.tb-btn::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 1px;
+  background: var(--amber2);
+  transform: scaleX(0);
+  transition: transform 0.2s;
+}
+.tb-btn:hover, .tb-btn.active { color: var(--amber2); background: rgba(218,160,24,0.05); }
+.tb-btn.active::after { transform: scaleX(1); }
+
+.tb-right {
+  display: flex; align-items: center; gap: 14px;
+  font-size: 8px; letter-spacing: 2px; color: var(--textdim);
+}
+.tb-stat-indicator {
+  display: flex; align-items: center; gap: 6px;
+}
+.tb-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--red2);
+  box-shadow: var(--glow-r);
+  animation: pulse-r 1.4s ease-in-out infinite;
+}
+.tb-dot.green { background: var(--green2); box-shadow: var(--glow-g); animation: pulse-g 2s infinite; }
+@keyframes pulse-r { 0%,100%{opacity:1;} 50%{opacity:0.15;} }
+@keyframes pulse-g { 0%,100%{opacity:1;} 50%{opacity:0.2;} }
+.tb-clock { font-family:var(--mono); color:var(--olive2); letter-spacing:2px; }
+.tb-divider { width:1px; height:18px; background:var(--border2); }
+
+/* ── DESKTOP ── */
+#desktop { padding-top:46px; min-height:100vh; }
+.os-window { display:none; }
+.os-window.active { display:block; }
+
+.win-titlebar {
+  background: var(--panel);
+  border-bottom: 1px solid var(--border2);
+  padding: 7px 16px;
+  display: flex; align-items: center; gap: 8px;
+  font-size: 8px; letter-spacing: 2px; color: var(--textdim);
+}
+.win-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+
+/* ════════════════ HOME ════════════════ */
+#win-home {
+  height: calc(100vh - 68px);
+  position: relative;
+  overflow: hidden;
+}
+#canvas-3d {
+  position: absolute; top:0; left:0;
+  width:100%; height:100%;
+  display:block; z-index:0;
+}
+
+/* CRT ABERRATION on home canvas */
+#canvas-3d { filter: contrast(1.04) brightness(0.95); }
+
+/* RADAR */
+#radar-wrap {
+  position: absolute;
+  bottom: 28px; right: 28px;
+  z-index: 20;
+  background: rgba(6,8,6,0.88);
+  border: 1px solid var(--border2);
+  padding: 6px;
+  backdrop-filter: blur(4px);
+}
+#radar-wrap::before {
+  content: '';
+  position: absolute;
+  top:-1px; left:-1px;
+  width:10px; height:10px;
+  border-top: 2px solid var(--olive2);
+  border-left: 2px solid var(--olive2);
+}
+#radar-wrap::after {
+  content: '';
+  position: absolute;
+  bottom:-1px; right:-1px;
+  width:10px; height:10px;
+  border-bottom: 2px solid var(--olive2);
+  border-right: 2px solid var(--olive2);
+}
+#radar-label {
+  font-size: 7px; letter-spacing: 3px;
+  color: var(--textdim);
+  text-align:center;
+  padding: 2px 0 4px;
+}
+#canvas-radar { display:block; }
+
+/* THREAT PANEL — top left */
+#threat-panel {
+  position: absolute;
+  top: 16px; left: 16px;
+  z-index: 20;
+  background: rgba(6,8,6,0.85);
+  border: 1px solid var(--border2);
+  border-left: 2px solid var(--red2);
+  padding: 10px 14px;
+  font-size: 8px;
+  letter-spacing: 2px;
+  backdrop-filter: blur(4px);
+  min-width: 200px;
+}
+.tp-row { display:flex; justify-content:space-between; gap:20px; margin-bottom:5px; }
+.tp-row:last-child { margin-bottom:0; }
+.tp-lbl { color: var(--textdim); }
+.tp-val { color: var(--amber2); }
+.tp-val.danger { color: var(--red2); animation: blink-badge 0.8s infinite; }
+.tp-val.ok { color: var(--green2); }
+
+/* HOME CONTENT */
+.home-content {
+  position: relative; z-index: 10;
+  display: flex; flex-direction:column;
+  align-items: center; justify-content:center;
+  height:100%; padding:40px;
+  pointer-events: none;
+}
+.home-overline {
+  font-size: 8px; letter-spacing: 5px;
+  color: var(--textdim);
+  margin-bottom: 22px;
+  opacity:0; animation: fade-up 0.5s 0.3s forwards;
+}
+
+/* LOGO ASSEMBLY */
+.home-logo-wrap {
+  position: relative;
+  margin-bottom: 30px;
+  opacity:0; animation: fade-up 0.5s 0.5s forwards;
+}
+.orbit-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid;
+  top:50%; left:50%;
+  transform: translate(-50%,-50%);
+  animation: spin-orb linear infinite;
+}
+.orbit-ring-1 {
+  width:190px; height:190px;
+  border-color: rgba(90,106,40,0.35);
+  animation-duration: 20s;
+}
+.orbit-ring-2 {
+  width:228px; height:228px;
+  border-color: rgba(58,72,24,0.18);
+  animation-duration: 34s;
+  animation-direction: reverse;
+  border-style: dashed;
+}
+.orbit-ring-3 {
+  width:260px; height:260px;
+  border-color: rgba(44,58,20,0.10);
+  animation-duration: 50s;
+}
+.orbit-dot {
+  position: absolute;
+  width: 5px; height: 5px;
+  background: var(--amber2);
+  border-radius: 50%;
+  top: -3px; left:50%;
+  transform: translateX(-50%);
+  box-shadow: var(--glow-a);
+}
+.orbit-dot-2 {
+  position: absolute;
+  width: 3px; height: 3px;
+  background: var(--red2);
+  border-radius: 50%;
+  bottom: -2px; right: 20%;
+  box-shadow: var(--glow-r);
+}
+@keyframes spin-orb {
+  from{transform:translate(-50%,-50%) rotate(0deg);}
+  to{transform:translate(-50%,-50%) rotate(360deg);}
+}
+
+.home-logo {
+  width: 130px; height: 130px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--olive2);
+  filter: saturate(0.4) brightness(0.7) sepia(0.25) contrast(1.1);
+  display: block;
+  transition: filter 0.5s;
+}
+
+.logo-overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(218,160,24,0.06) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+/* crosshair lines across full logo */
+.logo-ch {
+  position: absolute;
+  inset: -20px;
+  pointer-events: none;
+}
+.logo-ch::before, .logo-ch::after {
+  content:'';
+  position: absolute;
+  background: var(--olive2);
+  opacity: 0.35;
+}
+.logo-ch::before { width:1px; height:30px; top:0; left:50%; transform:translateX(-50%); }
+.logo-ch::after  { height:1px; width:30px; left:0; top:50%; transform:translateY(-50%); }
+
+/* MAIN TITLE */
+.home-title {
+  font-family: var(--display);
+  font-size: clamp(52px, 10.5vw, 116px);
+  font-weight: 900;
+  letter-spacing: 20px;
+  color: var(--text3);
+  line-height: 1;
+  text-align: center;
+  opacity:0;
+  animation: fade-up 0.5s 0.7s forwards, glitch-title 12s 4s infinite;
+  text-shadow: 0 2px 0 rgba(0,0,0,0.9), 0 0 50px rgba(138,144,96,0.08);
+}
+@keyframes glitch-title {
+  0%,82%,100% { clip-path:none; transform:none; color:var(--text3); }
+  83%  { clip-path:polygon(0 18%,100% 18%,100% 36%,0 36%); transform:translateX(-4px); color:var(--amber3); }
+  84%  { clip-path:polygon(0 58%,100% 58%,100% 76%,0 76%); transform:translateX(4px); color:var(--text3); }
+  85%  { clip-path:none; transform:none; }
+  86%  { clip-path:polygon(0 8%,100% 8%,100% 24%,0 24%); transform:translateX(-2px) skewX(-3deg); }
+  87%  { clip-path:none; transform:none; }
+}
+
+.home-fullname {
+  font-family: var(--display);
+  font-size: clamp(8px, 1.3vw, 12px);
+  letter-spacing: 9px;
+  color: var(--textdim);
+  margin-top: 10px;
+  opacity:0; animation: fade-up 0.5s 0.9s forwards;
+}
+.home-threat-line {
+  font-size: 9px; letter-spacing: 3px;
+  color: var(--red2);
+  margin-top: 6px;
+  opacity:0; animation: fade-up 0.5s 1.1s forwards;
+}
+
+/* HUD BAR */
+.home-hud-bar {
+  display: flex; align-items: stretch;
+  margin-top: 38px;
+  background: rgba(6,8,6,0.88);
+  border: 1px solid var(--border2);
+  backdrop-filter: blur(4px);
+  opacity:0; animation: fade-up 0.5s 1.3s forwards;
+}
+.hud-cell {
+  padding: 14px 24px;
+  text-align: center;
+  border-right: 1px solid var(--border2);
+  position: relative;
+}
+.hud-cell:last-child { border-right:none; }
+.hud-cell::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:1px;
+  background: linear-gradient(90deg, transparent, var(--olive), transparent);
+}
+.hud-num {
+  font-family: var(--display);
+  font-size: 24px; font-weight:700;
+  color: var(--amber2);
+  display:block; letter-spacing:2px;
+  text-shadow: var(--glow-a);
+}
+.hud-lbl {
+  font-size: 7px; letter-spacing:3px;
+  color: var(--textdim);
+  display:block; margin-top:3px;
+}
+.hud-threat-bars { display:flex; gap:2px; justify-content:center; margin-top:5px; }
+.htb { width:8px; height:16px; background:var(--border); }
+.htb.lit { background:var(--red2); box-shadow:var(--glow-r); }
+
+@keyframes fade-up {
+  from { opacity:0; transform:translateY(16px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* ════════════════ TERMINAL PANEL ════════════════ */
+.terminal-panel {
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  font-size: 10px; line-height:2;
+  padding: 16px;
+}
+.t-prompt { color:var(--textdim); display:flex; gap:8px; align-items:flex-start; }
+.t-ps { color:var(--amber2); flex-shrink:0; }
+.t-out { color:var(--text); padding-left:18px; }
+.t-out.warn   { color:var(--amber); }
+.t-out.danger { color:var(--red2); }
+.t-out.ok     { color:var(--green2); }
+.t-out.dim    { color:var(--textdim); }
+.t-cursor {
+  display:inline-block; width:6px; height:11px;
+  background:var(--amber2);
+  animation:blink 1.1s step-end infinite;
+  vertical-align:middle;
+  box-shadow: var(--glow-a);
+}
+@keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+
+/* ════════════════ ORIGINS ════════════════ */
+#win-origins .win-body {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-height: calc(100vh - 90px);
+}
+.origins-sidebar {
+  background: var(--deep);
+  border-right: 1px solid var(--border2);
+  padding: 16px 0;
+}
+.sidebar-item {
+  padding: 11px 16px;
+  font-size: 9px; letter-spacing:2px; color:var(--textdim);
+  cursor:pointer;
+  border-left: 2px solid transparent;
+  transition: all 0.18s;
+  display:flex; align-items:center; gap:10px;
+}
+.sidebar-item:hover, .sidebar-item.active {
+  color: var(--amber2);
+  border-left-color: var(--amber2);
+  background: rgba(218,160,24,0.04);
+}
+.sidebar-dot { width:4px; height:4px; background:currentColor; flex-shrink:0; }
+
+.origins-main { padding: 30px; overflow-y:auto; }
+.event-card {
+  border: 1px solid var(--border2);
+  background: var(--surface);
+  padding: 26px;
+  margin-bottom: 16px;
+  position:relative;
+  opacity:0; transform:translateY(10px);
+  transition: opacity 0.45s, transform 0.45s;
+}
+.event-card.visible { opacity:1; transform:translateY(0); }
+.event-card::before {
+  content:'';
+  position:absolute; left:0; top:0;
+  width:3px; height:0;
+  background: var(--amber2);
+  transition: height 0.35s;
+}
+.event-card:hover::before { height:100%; }
+.event-card::after {
+  content:'';
+  position:absolute; bottom:-1px; right:-1px;
+  width:12px; height:12px;
+  border-right: 2px solid var(--border2);
+  border-bottom: 2px solid var(--border2);
+}
+.ev-year  { font-size:8px; letter-spacing:4px; color:var(--red2); margin-bottom:10px; }
+.ev-title { font-family:var(--display); font-size:18px; font-weight:700; letter-spacing:3px; color:var(--text3); margin-bottom:12px; }
+.ev-body  { font-family:var(--body); font-size:15px; color:var(--textdim); line-height:1.9; }
+.ev-tag   { display:inline-block; font-size:7px; letter-spacing:3px; padding:3px 10px; border:1px solid; margin-top:14px; }
+.ev-tag.red   { border-color:var(--red2); color:var(--red2); }
+.ev-tag.green { border-color:var(--green2); color:var(--green2); }
+.ev-tag.amber { border-color:var(--amber); color:var(--amber); }
+
+/* ════════════════ INTEL ════════════════ */
+#win-intel .win-body { padding:28px; max-width:1060px; margin:0 auto; }
+.intel-topbar {
+  display:flex; align-items:center; gap:12px;
+  margin-bottom:22px;
+  font-size:8px; letter-spacing:3px; color:var(--textdim);
+}
+.intel-topbar::before, .intel-topbar::after {
+  content:''; flex:1; height:1px; background:var(--border2);
+}
+.intel-files { display:flex; flex-direction:column; gap:2px; }
+.intel-file {
+  background:var(--surface);
+  border:1px solid var(--border2);
+  cursor:pointer;
+  transition: border-color 0.2s;
+  overflow:hidden; position:relative;
+}
+.intel-file::before {
+  content:'';
+  position:absolute; left:0; top:0;
+  width:3px; height:100%;
+  background:var(--border2);
+  transition:background 0.2s;
+}
+.intel-file:hover { border-color:var(--olive); }
+.intel-file:hover::before { background:var(--olive2); }
+.intel-file.open { border-color:var(--amber); }
+.intel-file.open::before { background:var(--amber2); box-shadow:var(--glow-a); }
+.intel-hdr {
+  display:flex; align-items:center; gap:12px;
+  padding:13px 16px;
+}
+.intel-num { font-size:8px; letter-spacing:3px; color:var(--textdim); width:68px; flex-shrink:0; }
+.intel-name { font-family:var(--display); font-size:12px; font-weight:700; letter-spacing:2px; color:var(--text2); flex:1; }
+.intel-cls { font-size:7px; letter-spacing:2px; padding:2px 8px; border:1px solid; }
+.intel-cls.red   { border-color:var(--red2); color:var(--red2); }
+.intel-cls.amber { border-color:var(--amber); color:var(--amber); }
+.intel-chev { color:var(--textdim); font-size:9px; transition:transform 0.25s; }
+.intel-file.open .intel-chev { transform:rotate(90deg); color:var(--amber2); }
+.intel-body {
+  display:none;
+  border-top:1px solid var(--border2);
+  padding:16px 16px 16px 96px;
+  font-family:var(--body); font-size:15px;
+  color:var(--textdim); line-height:1.85;
+}
+.intel-file.open .intel-body { display:block; }
+.intel-body .threat  { color:var(--red2); font-weight:700; font-family:var(--mono); font-size:11px; }
+.intel-body .callout { color:var(--amber2); font-weight:700; }
+
+/* ════════════════ ALLIES ════════════════ */
+#win-allies .win-body { padding:30px; max-width:1060px; margin:0 auto; }
+#canvas-globe {
+  display:block; margin:0 auto 30px;
+  border:1px solid var(--border2);
+  background:var(--panel);
+}
+.allies-grid {
+  display:grid;
+  grid-template-columns: repeat(auto-fit,minmax(240px,1fr));
+  gap:14px;
+}
+.ally-card {
+  border:1px solid var(--border2);
+  background:var(--surface);
+  padding:26px;
+  position:relative;
+  transition:border-color 0.25s;
+}
+.ally-card::before {
+  content:'';
+  position:absolute; top:-1px; left:-1px;
+  width:12px; height:12px;
+  border-top:2px solid var(--border2); border-left:2px solid var(--border2);
+  transition:border-color 0.25s;
+}
+.ally-card::after {
+  content:'';
+  position:absolute; bottom:-1px; right:-1px;
+  width:12px; height:12px;
+  border-bottom:2px solid var(--border2); border-right:2px solid var(--border2);
+  transition:border-color 0.25s;
+}
+.ally-card:hover { border-color:var(--olive2); }
+.ally-card:hover::before, .ally-card:hover::after { border-color:var(--amber2); }
+.ally-abbr { font-family:var(--display); font-size:44px; font-weight:900; color:var(--amber2); letter-spacing:4px; line-height:1; margin-bottom:6px; text-shadow:var(--glow-a); }
+.ally-full { font-size:9px; letter-spacing:2px; color:var(--textdim); margin-bottom:16px; padding-bottom:16px; border-bottom:1px solid var(--border2); }
+.ally-status { display:flex; align-items:center; gap:8px; font-size:8px; letter-spacing:2px; color:var(--green2); }
+.ally-dot { width:4px; height:4px; border-radius:50%; background:var(--green2); box-shadow:var(--glow-g); animation:pulse-g 2.2s infinite; }
+
+.member-block {
+  border:1px solid var(--border2);
+  background:var(--surface);
+  padding:30px;
+  display:flex; align-items:center; justify-content:space-between;
+  gap:40px; flex-wrap:wrap;
+  margin-top:14px;
+  position:relative; overflow:hidden;
+}
+.member-block::before {
+  content:'32';
+  position:absolute; right:-8px;
+  font-family:var(--display); font-size:160px; font-weight:900;
+  color:rgba(58,72,24,0.06); line-height:1;
+  top:50%; transform:translateY(-50%);
+  pointer-events:none;
+}
+.member-block::after {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:1px;
+  background:linear-gradient(90deg,transparent,var(--olive),transparent);
+}
+.m-lbl { font-size:7px; letter-spacing:4px; color:var(--textdim); margin-bottom:8px; }
+.m-num { font-family:var(--display); font-size:66px; font-weight:900; color:var(--amber2); letter-spacing:6px; line-height:1; text-shadow:0 0 40px rgba(218,160,24,0.12); }
+.m-grow { font-size:7px; letter-spacing:3px; color:var(--olive2); margin-top:6px; }
+.m-txt  { font-family:var(--body); font-size:15px; color:var(--textdim); line-height:1.85; max-width:340px; }
+
+/* SECTION HEADER */
+.sec-hdr {
+  font-family: var(--display);
+  font-size: clamp(22px,3.5vw,42px);
+  font-weight: 900;
+  letter-spacing: 8px;
+  color: var(--text2);
+  margin-bottom: 24px;
+  display:flex; align-items:center; gap:14px;
+}
+.sec-hdr::before { content:'//'; font-size:14px; color:var(--textdim); }
+.sec-hdr::after  { content:''; flex:1; height:1px; background:linear-gradient(90deg,var(--border2),transparent); }
+
+/* ── HOVER RIPPLE ── */
+@keyframes ripple {
+  from { transform:scale(0); opacity:0.6; }
+  to   { transform:scale(4); opacity:0; }
+}
+.ripple {
+  position:absolute; border-radius:50%;
+  width:20px; height:20px;
+  background:rgba(218,160,24,0.2);
+  animation:ripple 0.5s ease-out forwards;
+  pointer-events:none;
+  transform-origin:center;
+  margin-left:-10px; margin-top:-10px;
+}
+</style>
+</head>
+<body>
+
+<div id="scanlines"></div>
+<div id="vignette"></div>
+<div id="cursor-outer"></div>
+<div id="cursor-dot"></div>
+<div id="cursor-ring"></div>
+
+<button id="audio-btn" onclick="toggleAudio()">♦ SFX: ON</button>
+
+<!-- TICKER -->
+<div id="signal-bar">
+  <div class="ticker-track" id="ticker"></div>
+</div>
+
+<!-- BOOT SCREEN -->
+<div id="boot-screen">
+  <div class="boot-emblem">
+    <div class="boot-emblem-ring ber-1"></div>
+    <div class="boot-emblem-ring ber-2"></div>
+    <div class="boot-emblem-logo">S.T.D.</div>
+  </div>
+  <div class="boot-logo">S.T.D.</div>
+  <div class="boot-subtitle">SOVEREIGN TACTICAL DIVISION — FIELD OS v4.1.9 — CLASSIFICATION: OMEGA</div>
+  <div class="boot-log" id="boot-log"></div>
+  <div class="boot-bar-track">
+    <div class="boot-bar" id="boot-bar"></div>
+    <div class="boot-bar-glow" id="boot-glow"></div>
+  </div>
+  <div class="boot-pct">
+    <span id="boot-status">INITIALIZING...</span>
+    <span id="boot-pct-num">0%</span>
+  </div>
+</div>
+
+<!-- MAIN OS -->
+<div id="os">
+  <!-- TASKBAR -->
+  <div id="taskbar">
+    <div class="tb-logo" onclick="switchWin('home')">
+      <img src="STD_2.png" alt="STD" class="tb-logo-img">
+      <span class="tb-logo-text">S.T.D.</span>
+    </div>
+    <div class="tb-sep-v"></div>
+    <div class="tb-nav">
+      <button class="tb-btn active" id="tab-home"    onclick="switchWin('home')"   >■ HOME</button>
+      <button class="tb-btn"        id="tab-origins" onclick="switchWin('origins')">■ ORIGINS</button>
+      <button class="tb-btn"        id="tab-intel"   onclick="switchWin('intel')"  >■ INTEL</button>
+      <button class="tb-btn"        id="tab-allies"  onclick="switchWin('allies')" >■ ALLIES</button>
+    </div>
+    <div class="tb-right">
+      <div class="tb-stat-indicator">
+        <div class="tb-dot"></div>
+        <span>HUNT ACTIVE</span>
+      </div>
+      <div class="tb-divider"></div>
+      <div class="tb-stat-indicator">
+        <div class="tb-dot green"></div>
+        <span>COMMS SECURE</span>
+      </div>
+      <div class="tb-divider"></div>
+      <span class="tb-clock" id="tb-clock">00:00:00</span>
+    </div>
+  </div>
+
+  <div id="desktop">
+
+    <!-- ══ HOME ══ -->
+    <div class="os-window active" id="win-home">
+      <canvas id="canvas-3d"></canvas>
+
+      <!-- THREAT PANEL -->
+      <div id="threat-panel">
+        <div class="tp-row"><span class="tp-lbl">TARGET</span><span class="tp-val danger">BSB ◈ AT LARGE</span></div>
+        <div class="tp-row"><span class="tp-lbl">CLEARANCE</span><span class="tp-val">OMEGA</span></div>
+        <div class="tp-row"><span class="tp-lbl">OPERATIVES</span><span class="tp-val">32 ACTIVE</span></div>
+        <div class="tp-row"><span class="tp-lbl">ALLIES</span><span class="tp-val ok">DTF / MTFR</span></div>
+      </div>
+
+      <!-- RADAR -->
+      <div id="radar-wrap">
+        <div id="radar-label">PROXIMITY SCAN</div>
+        <canvas id="canvas-radar" width="130" height="130"></canvas>
+      </div>
+
+      <div class="home-content">
+        <p class="home-overline">// STD-FIELD-OS — SECTOR-04 — THREAT LEVEL: MAXIMUM</p>
+
+        <div class="home-logo-wrap">
+          <div class="orbit-ring orbit-ring-1">
+            <div class="orbit-dot"></div>
+            <div class="orbit-dot-2"></div>
+          </div>
+          <div class="orbit-ring orbit-ring-2"></div>
+          <div class="orbit-ring orbit-ring-3"></div>
+          <img src="STD_2.png" alt="STD Logo" class="home-logo">
+          <div class="logo-overlay"></div>
+          <div class="logo-ch"></div>
+        </div>
+
+        <h1 class="home-title">S.T.D.</h1>
+        <p class="home-fullname">SOVEREIGN TACTICAL DIVISION</p>
+        <p class="home-threat-line">// TARGET: BSB — BLUESTREET BOYS // STATUS: HUNT ACTIVE // CLEARANCE: OMEGA</p>
+
+        <div class="home-hud-bar">
+          <div class="hud-cell">
+            <span class="hud-num" id="hero-counter">32</span>
+            <span class="hud-lbl">OPERATIVES</span>
+          </div>
+          <div class="hud-cell">
+            <span class="hud-num">1936</span>
+            <span class="hud-lbl">FOUNDED</span>
+          </div>
+          <div class="hud-cell">
+            <span class="hud-num">04</span>
+            <span class="hud-lbl">SECTOR</span>
+          </div>
+          <div class="hud-cell">
+            <span class="hud-lbl" style="margin-bottom:5px;">THREAT</span>
+            <div class="hud-threat-bars">
+              <div class="htb lit"></div>
+              <div class="htb lit"></div>
+              <div class="htb lit"></div>
+              <div class="htb lit"></div>
+              <div class="htb lit"></div>
+            </div>
+          </div>
+          <div class="hud-cell">
+            <span class="hud-num" style="color:var(--green2)">2</span>
+            <span class="hud-lbl">ALLIES</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ ORIGINS ══ -->
+    <div class="os-window" id="win-origins">
+      <div class="win-titlebar">
+        <div class="win-dot" style="background:var(--red2)"></div>
+        <div class="win-dot" style="background:var(--amber)"></div>
+        <div class="win-dot" style="background:var(--green2)"></div>
+        <span>ARCHIVE://STD/HISTORY/SECTOR-04-INCIDENT.LOG</span>
+      </div>
+      <div class="win-body">
+        <div class="origins-sidebar">
+          <div class="sidebar-item active" onclick="showEvent(0,this)"><div class="sidebar-dot"></div>1936 — THE OUTBREAK</div>
+          <div class="sidebar-item" onclick="showEvent(1,this)"><div class="sidebar-dot"></div>1936 — THE EXTRACTION</div>
+          <div class="sidebar-item" onclick="showEvent(2,this)"><div class="sidebar-dot"></div>1936 — DIVISION BORN</div>
+          <div class="sidebar-item" onclick="showEvent(3,this)"><div class="sidebar-dot"></div>PRESENT — WAR ONGOING</div>
+          <div style="padding:16px;border-top:1px solid var(--border2);margin-top:24px;">
+            <div class="terminal-panel">
+              <div class="t-prompt"><span class="t-ps">›_</span><span>SITREP</span></div>
+              <div class="t-out ok">■ DIVISION: ACTIVE</div>
+              <div class="t-out danger">■ BSB: AT LARGE</div>
+              <div class="t-out danger">■ CORPORATE: HOSTILE</div>
+              <div class="t-out warn">■ RECOVERY: IN PROGRESS</div>
+              <div class="t-out dim">■ ALLIES: DTF / MTFR</div>
+              <div class="t-prompt" style="margin-top:4px;"><span class="t-ps">›_</span><span class="t-cursor"></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="origins-main">
+          <div class="sec-hdr">INCIDENT ARCHIVE</div>
+          <div id="events-container"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ INTEL ══ -->
+    <div class="os-window" id="win-intel">
+      <div class="win-titlebar">
+        <div class="win-dot" style="background:var(--red2)"></div>
+        <div class="win-dot" style="background:var(--amber)"></div>
+        <div class="win-dot" style="background:var(--green2)"></div>
+        <span>INTEL://STD/CLASSIFIED/DIRECTIVE-FILES.DAT — CLICK TO DECRYPT</span>
+      </div>
+      <div class="win-body">
+        <div class="intel-topbar">DIVISION INTEL — 5 CLASSIFIED FILES — OMEGA CLEARANCE REQUIRED</div>
+        <div class="intel-files" id="intel-files">
+
+          <div class="intel-file" onclick="toggleFile(this)">
+            <div class="intel-hdr">
+              <span class="intel-num">FILE-001</span>
+              <span class="intel-name">PRIMARY DIRECTIVE</span>
+              <span class="intel-cls red">TOP SECRET</span>
+              <span class="intel-chev">▶</span>
+            </div>
+            <div class="intel-body">Our primary mandate: locate, engage, and eliminate <span class="threat">BSB — THE BLUESTREET BOYS</span>. Secondary: publicly execute Corporate leadership. This is not vengeance. This is justice. This is the only reason S.T.D. exists.</div>
+          </div>
+
+          <div class="intel-file" onclick="toggleFile(this)">
+            <div class="intel-hdr">
+              <span class="intel-num">FILE-002</span>
+              <span class="intel-name">CORPORATE ATROCITY REPORT</span>
+              <span class="intel-cls red">CLASSIFIED</span>
+              <span class="intel-chev">▶</span>
+            </div>
+            <div class="intel-body">Intel confirms <span class="threat">Corporate</span> and allied forces orchestrated mass civilian casualties during Sector-04. Shattered groups consolidate under S.T.D. We are recovering. <span class="callout">We will prevail.</span></div>
+          </div>
+
+          <div class="intel-file" onclick="toggleFile(this)">
+            <div class="intel-hdr">
+              <span class="intel-num">FILE-003</span>
+              <span class="intel-name">COMMAND STRUCTURE</span>
+              <span class="intel-cls amber">RESTRICTED</span>
+              <span class="intel-chev">▶</span>
+            </div>
+            <div class="intel-body"><span class="callout">GOVERNOR</span> — Founder &amp; Director. <span class="callout">OREO</span> — Co-Owner &amp; Deputy Commander. All orders flow from command. No unauthorized operations. No exceptions.</div>
+          </div>
+
+          <div class="intel-file" onclick="toggleFile(this)">
+            <div class="intel-hdr">
+              <span class="intel-num">FILE-004</span>
+              <span class="intel-name">TRB COLLAPSE — CONTEXT FILE</span>
+              <span class="intel-cls amber">RESTRICTED</span>
+              <span class="intel-chev">▶</span>
+            </div>
+            <div class="intel-body">S.T.D. was built from the vacuum of <span class="callout">TRB's collapse</span> — engineered by <span class="threat">BSB</span> through coordinated pressure. Every unit they scatter finds its way here. We rebuild what they destroy.</div>
+          </div>
+
+          <div class="intel-file" onclick="toggleFile(this)">
+            <div class="intel-hdr">
+              <span class="intel-num">FILE-005</span>
+              <span class="intel-name">DIRECTIVE ALPHA — STANDING ORDER</span>
+              <span class="intel-cls red">OMEGA CLEARANCE</span>
+              <span class="intel-chev">▶</span>
+            </div>
+            <div class="intel-body" style="font-size:15px;">No negotiation. No half-measure. <span class="threat">BSB</span> chose war the moment they released the pathogen on Sector-04. <span class="callout">S.T.D. will use any means necessary to destroy BSB.</span> Standing doctrine. Will not change. Will not be revoked.</div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ ALLIES ══ -->
+    <div class="os-window" id="win-allies">
+      <div class="win-titlebar">
+        <div class="win-dot" style="background:var(--red2)"></div>
+        <div class="win-dot" style="background:var(--amber)"></div>
+        <div class="win-dot" style="background:var(--green2)"></div>
+        <span>NETWORK://STD/ALLIANCES/ACTIVE-AGREEMENTS.LOG</span>
+      </div>
+      <div class="win-body" style="padding:30px;max-width:1060px;margin:0 auto;">
+        <div class="sec-hdr">ALLIED DIVISIONS</div>
+        <canvas id="canvas-globe" width="680" height="250"></canvas>
+        <div class="allies-grid">
+          <div class="ally-card">
+            <div class="ally-abbr">DTF</div>
+            <div class="ally-full">DELTA FORCES</div>
+            <div class="ally-status"><div class="ally-dot"></div>ALLIANCE ACTIVE</div>
+          </div>
+          <div class="ally-card">
+            <div class="ally-abbr">MTFR</div>
+            <div class="ally-full">MOBILE TASK FORCE REVIVAL</div>
+            <div class="ally-status"><div class="ally-dot"></div>ALLIANCE ACTIVE</div>
+          </div>
+        </div>
+        <div class="member-block">
+          <div>
+            <div class="m-lbl">// ACTIVE OPERATIVES</div>
+            <div class="m-num" id="member-num">32</div>
+            <div class="m-grow">▲ STEADILY GROWING</div>
+          </div>
+          <div class="m-txt">Every sector cleared, every fractured group absorbed — our numbers grow. BSB cannot outrun the Division forever. We expand while they hide.</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /desktop -->
+</div><!-- /os -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════
+//  AUDIO ENGINE
+// ═══════════════════════════════════════════════════════
+let audioCtx = null;
+let audioEnabled = true;
+let ambienceStarted = false;
+let ambienceNodes = [];
+
+function getAudioCtx() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  return audioCtx;
+}
+
+function toggleAudio() {
+  audioEnabled = !audioEnabled;
+  const btn = document.getElementById('audio-btn');
+  btn.textContent = audioEnabled ? '♦ SFX: ON' : '♦ SFX: OFF';
+  btn.classList.toggle('muted', !audioEnabled);
+
+  if (!audioEnabled) {
+    ambienceNodes.forEach(n => { try { n.gain ? n.gain.setTargetAtTime(0, getAudioCtx().currentTime, 0.3) : n.stop(); } catch(e){} });
+  } else if (ambienceStarted) {
+    startAmbience();
+  }
+}
+
+// ── CLICK / UI SFX ──
+function sfxClick() {
+  if (!audioEnabled) return;
+  try {
+    const ctx = getAudioCtx();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'square';
+    o.frequency.setValueAtTime(880, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.06);
+    g.gain.setValueAtTime(0.06, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+    o.start(); o.stop(ctx.currentTime + 0.12);
+  } catch(e) {}
+}
+
+function sfxHover() {
+  if (!audioEnabled) return;
+  try {
+    const ctx = getAudioCtx();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'sine';
+    o.frequency.setValueAtTime(660, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.04);
+    g.gain.setValueAtTime(0.04, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+    o.start(); o.stop(ctx.currentTime + 0.09);
+  } catch(e) {}
+}
+
+function sfxRadarPing() {
+  if (!audioEnabled) return;
+  try {
+    const ctx = getAudioCtx();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'sine';
+    o.frequency.setValueAtTime(1200, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(400, ctx.currentTime + 0.4);
+    g.gain.setValueAtTime(0.08, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+    o.start(); o.stop(ctx.currentTime + 0.55);
+  } catch(e) {}
+}
+
+function sfxBoot(freq, duration) {
+  if (!audioEnabled) return;
+  try {
+    const ctx = getAudioCtx();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 2;
+    o.connect(f); f.connect(g); g.connect(ctx.destination);
+    o.type = 'sawtooth';
+    o.frequency.value = freq * 0.5;
+    g.gain.setValueAtTime(0.05, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    o.start(); o.stop(ctx.currentTime + duration + 0.05);
+  } catch(e) {}
+}
+
+function sfxBootCrit() {
+  if (!audioEnabled) return;
+  try {
+    const ctx = getAudioCtx();
+    [0, 0.06, 0.12].forEach(t => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.type = 'square';
+      o.frequency.value = 220;
+      g.gain.setValueAtTime(0.07, ctx.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.08);
+      o.start(ctx.currentTime + t);
+      o.stop(ctx.currentTime + t + 0.1);
+    });
+  } catch(e) {}
+}
+
+function sfxBootComplete() {
+  if (!audioEnabled) return;
+  try {
+    const ctx = getAudioCtx();
+    [440, 550, 660, 880].forEach((freq, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.type = 'sine';
+      o.frequency.value = freq;
+      const t = ctx.currentTime + i * 0.08;
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      o.start(t); o.stop(t + 0.35);
+    });
+  } catch(e) {}
+}
+
+function sfxOpen() {
+  if (!audioEnabled) return;
+  try {
+    const ctx = getAudioCtx();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(200, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(600, ctx.currentTime + 0.12);
+    g.gain.setValueAtTime(0.07, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+    o.start(); o.stop(ctx.currentTime + 0.2);
+  } catch(e) {}
+}
+
+// ── AMBIENT DRONE ──
+function startAmbience() {
+  if (!audioEnabled) return;
+  try {
+    const ctx = getAudioCtx();
+    // Low industrial hum
+    const nodes = [];
+    [55, 110, 82.4].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+
+      osc.type = i === 2 ? 'sawtooth' : 'sine';
+      osc.frequency.value = freq;
+
+      lfo.frequency.value = 0.08 + i * 0.03;
+      lfoGain.gain.value = 3;
+      lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
+
+      gain.gain.setValueAtTime(0, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(i === 2 ? 0.015 : 0.025, ctx.currentTime + 3);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass'; filter.frequency.value = 400;
+
+      osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+      osc.start(); lfo.start();
+      nodes.push(gain, osc, lfo);
+    });
+
+    // Noise layer — static hiss
+    const bufSize = ctx.sampleRate * 2;
+    const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+    const noiseSource = ctx.createBufferSource();
+    noiseSource.buffer = buffer; noiseSource.loop = true;
+    const noiseFilter = ctx.createBiquadFilter();
+    noiseFilter.type = 'bandpass'; noiseFilter.frequency.value = 800; noiseFilter.Q.value = 0.5;
+    const noiseGain = ctx.createGain(); noiseGain.gain.value = 0.008;
+    noiseSource.connect(noiseFilter); noiseFilter.connect(noiseGain); noiseGain.connect(ctx.destination);
+    noiseSource.start();
+    nodes.push(noiseGain);
+
+    ambienceNodes = nodes;
+  } catch(e) {}
+}
+
+// Radar ping on interval
+let radarPingInterval = null;
+function scheduleRadarPing() {
+  radarPingInterval = setInterval(() => {
+    if (document.getElementById('win-home').classList.contains('active')) {
+      sfxRadarPing();
+    }
+  }, 6000);
+}
+
+// ═══════════════════════════════════════════════════════
+//  CURSOR
+// ═══════════════════════════════════════════════════════
+const curOuter = document.getElementById('cursor-outer');
+const curDot   = document.getElementById('cursor-dot');
+const curRing  = document.getElementById('cursor-ring');
+
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  curOuter.style.left = mx + 'px'; curOuter.style.top = my + 'px';
+  curDot.style.left   = mx + 'px'; curDot.style.top   = my + 'px';
+});
+(function animRing() {
+  rx += (mx - rx) * 0.14;
+  ry += (my - ry) * 0.14;
+  curRing.style.left = rx + 'px'; curRing.style.top = ry + 'px';
+  requestAnimationFrame(animRing);
+})();
+
+document.addEventListener('mousedown', () => {
+  document.body.classList.add('cursor-click');
+  sfxClick();
+  setTimeout(() => document.body.classList.remove('cursor-click'), 200);
+});
+
+// Hover sfx on interactive elements
+document.querySelectorAll('button, .tb-btn, .sidebar-item, .intel-file, .ally-card').forEach(el => {
+  el.addEventListener('mouseenter', () => sfxHover());
+});
+
+// Ripple on click
+document.addEventListener('click', e => {
+  const target = e.target.closest('.intel-file, .ally-card, .sidebar-item, .tb-btn');
+  if (!target) return;
+  const r = document.createElement('div');
+  r.className = 'ripple';
+  r.style.left = (e.clientX - target.getBoundingClientRect().left) + 'px';
+  r.style.top  = (e.clientY - target.getBoundingClientRect().top) + 'px';
+  target.style.position = 'relative';
+  target.style.overflow = 'hidden';
+  target.appendChild(r);
+  setTimeout(() => r.remove(), 500);
+});
+
+// ═══════════════════════════════════════════════════════
+//  CLOCK
+// ═══════════════════════════════════════════════════════
+function updateClock() {
+  const n = new Date();
+  document.getElementById('tb-clock').textContent =
+    String(n.getHours()).padStart(2,'0') + ':' +
+    String(n.getMinutes()).padStart(2,'0') + ':' +
+    String(n.getSeconds()).padStart(2,'0');
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ═══════════════════════════════════════════════════════
+//  TICKER
+// ═══════════════════════════════════════════════════════
+const tickerData = [
+  {t:'DIVISION STATUS: ACTIVE HUNT OPERATION',cls:'alert'},
+  {t:'PRIMARY TARGET: BSB — BLUESTREET BOYS — AT LARGE',cls:'alert'},
+  {t:'OPERATIVE COUNT: 32 AND RISING',cls:'ok'},
+  {t:'ALLY: DELTA FORCES — ALLIANCE CONFIRMED ACTIVE',cls:'ok'},
+  {t:'ALLY: MOBILE TASK FORCE REVIVAL — ALLIANCE CONFIRMED ACTIVE',cls:'ok'},
+  {t:'SECTOR-04 CLASSIFIED — CORPORATE INVOLVEMENT CONFIRMED',cls:'alert'},
+  {t:'ENCRYPTION: ACTIVE — ALL COMMS SECURE',cls:'ok'},
+  {t:'COMMAND: GOVERNOR // OREO — ON STATION',cls:''},
+  {t:'THREAT LEVEL: MAXIMUM — OMEGA CLEARANCE ACTIVE',cls:'alert'},
+  {t:'RECOVERY OPERATIONS: IN PROGRESS — PERSONNEL CONSOLIDATING',cls:'warn'},
+  {t:'CORPORATE ASSETS: HOSTILE — AVOID CONTACT',cls:'alert'},
+  {t:'CLEARANCE OPERATIONS: ONGOING ACROSS ALL SECTORS',cls:'warn'},
+  {t:'DIRECTIVE ALPHA STANDING — NO NEGOTIATION — NO HALF-MEASURE',cls:'alert'},
+];
+const tk = document.getElementById('ticker');
+[...tickerData, ...tickerData].forEach(d => {
+  const s = document.createElement('span');
+  s.className = 'ticker-item' + (d.cls ? ' ' + d.cls : '');
+  s.textContent = d.t;
+  tk.appendChild(s);
+});
+
+// ═══════════════════════════════════════════════════════
+//  BOOT SEQUENCE
+// ═══════════════════════════════════════════════════════
+const bootLines = [
+  {text:'Initializing STD-FIELD-OS v4.1.9...',          badge:'OK',   cls:'ok',   delay:300,  freq:440, dur:0.1},
+  {text:'Loading encrypted military partition /div/std', badge:'OK',   cls:'ok',   delay:520,  freq:380, dur:0.1},
+  {text:'Calibrating threat detection arrays...',        badge:'OK',   cls:'ok',   delay:720,  freq:320, dur:0.1},
+  {text:'Operative roster loaded [32 confirmed active]', badge:'OK',   cls:'ok',   delay:900,  freq:360, dur:0.1},
+  {text:'Alliance handshake: DTF [OK] // MTFR [OK]',    badge:'OK',   cls:'ok',   delay:1080, freq:400, dur:0.1},
+  {text:'WARNING: Corporate surveillance nearby',        badge:'WARN', cls:'warn', delay:1260, freq:180, dur:0.15},
+  {text:'TARGET LOCK ACQUIRED: BSB — BLUESTREET BOYS',  badge:'THREAT',cls:'crit', delay:1460},
+  {text:'Comms encryption layer engaged...',             badge:'OK',   cls:'ok',   delay:1660, freq:500, dur:0.1},
+  {text:'Field OS operational. Welcome, Operative.',     badge:'OK',   cls:'ok',   delay:1840, freq:600, dur:0.12},
+];
+const bLog = document.getElementById('boot-log');
+const bBar = document.getElementById('boot-bar');
+const bGlow = document.getElementById('boot-glow');
+const bStat = document.getElementById('boot-status');
+const bPct  = document.getElementById('boot-pct-num');
+
+bootLines.forEach((l, i) => {
+  setTimeout(() => {
+    if (l.cls === 'crit') sfxBootCrit();
+    else if (l.freq) sfxBoot(l.freq, l.dur);
+
+    const d = document.createElement('div');
+    d.className = 'boot-line ' + l.cls;
+    d.innerHTML = `<span style="flex:1">${l.text}</span><span class="boot-badge">${l.badge}</span>`;
+    d.style.opacity = '0';
+    bLog.appendChild(d);
+    requestAnimationFrame(() => {
+      d.style.transition = 'opacity 0.2s';
+      d.style.opacity = '1';
+    });
+    const pct = Math.round((i+1)/bootLines.length * 100);
+    bBar.style.width = pct + '%';
+    bGlow.style.left = bBar.style.width;
+    bStat.textContent = l.text;
+    bPct.textContent  = pct + '%';
+  }, l.delay);
+});
+
+setTimeout(() => {
+  sfxBootComplete();
+  const bs = document.getElementById('boot-screen');
+  bs.style.transition = 'opacity 0.65s';
+  bs.style.opacity = '0';
+  setTimeout(() => {
+    bs.style.display = 'none';
+    document.getElementById('os').classList.add('visible');
+    document.getElementById('audio-btn').style.display = 'block';
+    ambienceStarted = true;
+    startAmbience();
+    scheduleRadarPing();
+    initHome3D();
+    initRadar();
+    countUp(document.getElementById('hero-counter'), 32, 1200);
+  }, 660);
+}, 2380);
+
+// ═══════════════════════════════════════════════════════
+//  WINDOW SWITCHER
+// ═══════════════════════════════════════════════════════
+function switchWin(id) {
+  sfxOpen();
+  document.querySelectorAll('.os-window').forEach(w => w.classList.remove('active'));
+  document.querySelectorAll('.tb-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('win-' + id).classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+  if (id === 'allies') setTimeout(initGlobe, 80);
+}
+
+// ═══════════════════════════════════════════════════════
+//  INTEL ACCORDION
+// ═══════════════════════════════════════════════════════
+function toggleFile(el) {
+  const wasOpen = el.classList.contains('open');
+  document.querySelectorAll('.intel-file').forEach(f => f.classList.remove('open'));
+  if (!wasOpen) el.classList.add('open');
+}
+
+// ═══════════════════════════════════════════════════════
+//  ORIGINS / EVENTS
+// ═══════════════════════════════════════════════════════
+const evts = [
+  {
+    year:'// 1936 — SECTOR-04',
+    title:'THE OUTBREAK',
+    body:'A mysterious government entity unleashed a biological pathogen across Sector-04. Men, women, and children fell within hours. Division units deployed for containment were decimated — entire squads left without commanders, without backup, without hope.',
+    tag:{l:'INCIDENT CONFIRMED',c:'red'}
+  },
+  {
+    year:'// 1936 — EVENT: THE EXTRACTION',
+    title:'THEY FLED',
+    body:'Before the dead could be counted, those responsible boarded an AC-130 and disappeared. They did not assist the infected. They did not aid survivors. They left Sector-04 to burn. This was not a mistake. This was intent.',
+    tag:{l:'CLASSIFIED',c:'amber'}
+  },
+  {
+    year:'// 1936 — DIVISION RESTRUCTURE',
+    title:'S.T.D. IS BORN',
+    body:'From the wreckage of Sector-04, survivors consolidated. Governor stood up the organization. Oreo took co-command. Fractured units with nothing left to lose merged into one entity with one purpose. S.T.D. does not negotiate. It hunts.',
+    tag:{l:'SOVEREIGN TACTICAL DIVISION — ACTIVATED',c:'green'}
+  },
+  {
+    year:'// ONGOING — PRESENT DAY',
+    title:'THE WAR CONTINUES',
+    body:"S.T.D. rose from TRB's collapse — engineered by BSB through coordinated pressure. Every group BSB shattered finds its way to us. We are still recovering. We are still bleeding. We are not stopping.",
+    tag:{l:'OPERATION ACTIVE',c:'red'}
+  },
+];
+
+const ec = document.getElementById('events-container');
+evts.forEach((ev, i) => {
+  const d = document.createElement('div');
+  d.className = 'event-card';
+  d.style.transitionDelay = (i * 0.08) + 's';
+  d.innerHTML = `
+    <div class="ev-year">${ev.year}</div>
+    <div class="ev-title">${ev.title}</div>
+    <div class="ev-body">${ev.body}</div>
+    <div class="ev-tag ${ev.tag.c}">${ev.tag.l}</div>
+  `;
+  ec.appendChild(d);
+});
+
+function showEvent(idx, el) {
+  sfxClick();
+  document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.event-card').forEach((c, i) => {
+    if (i === idx) {
+      c.style.display = 'block';
+      c.classList.remove('visible');
+      setTimeout(() => c.classList.add('visible'), 40);
+    } else {
+      c.style.display = 'none';
+    }
+  });
+}
+
+let origInited = false;
+document.getElementById('tab-origins').addEventListener('click', () => {
+  if (!origInited) {
+    origInited = true;
+    document.querySelectorAll('.event-card').forEach((c, i) => {
+      if (i > 0) c.style.display = 'none';
+      else setTimeout(() => c.classList.add('visible'), 80);
+    });
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+//  COUNT UP
+// ═══════════════════════════════════════════════════════
+function countUp(el, target, duration) {
+  if (!el) return;
+  let s = 0;
+  const step = target / (duration / 16);
+  const t = setInterval(() => {
+    s += step;
+    if (s >= target) { el.textContent = target; clearInterval(t); }
+    else el.textContent = Math.floor(s);
+  }, 16);
+}
+
+// ═══════════════════════════════════════════════════════
+//  RADAR CANVAS
+// ═══════════════════════════════════════════════════════
+function initRadar() {
+  const c = document.getElementById('canvas-radar');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const W = 130, H = 130, cx2 = W/2, cy2 = H/2, R = 56;
+
+  const blips = Array.from({length:6}, () => ({
+    angle: Math.random() * Math.PI * 2,
+    dist:  Math.random() * 0.82,
+    speed: (Math.random() * 0.0025 + 0.0008) * (Math.random()<0.5?1:-1),
+    col:   Math.random() < 0.35 ? 'red' : 'green',
+    size:  Math.random() * 1.5 + 1.5,
+    trail: [],
+  }));
+
+  let sweep = 0;
+  let lastPingAngle = 0;
+
+  function drawRadar() {
+    requestAnimationFrame(drawRadar);
+    ctx.clearRect(0, 0, W, H);
+
+    // Background
+    ctx.fillStyle = 'rgba(6,8,6,0.97)';
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle grid
+    ctx.strokeStyle = 'rgba(30,40,16,0.4)';
+    ctx.lineWidth = 0.5;
+    for (let gr = 1; gr <= 3; gr++) {
+      ctx.beginPath();
+      ctx.arc(cx2, cy2, R * gr/3, 0, Math.PI*2);
+      ctx.stroke();
+    }
+    // Crosshairs
+    ctx.strokeStyle = 'rgba(30,40,16,0.5)';
+    ctx.beginPath(); ctx.moveTo(cx2, cy2-R); ctx.lineTo(cx2, cy2+R); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx2-R, cy2); ctx.lineTo(cx2+R, cy2); ctx.stroke();
+    // Diagonal lines
+    ctx.strokeStyle = 'rgba(30,40,16,0.25)';
+    const d = R * 0.707;
+    ctx.beginPath(); ctx.moveTo(cx2-d, cy2-d); ctx.lineTo(cx2+d, cy2+d); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx2+d, cy2-d); ctx.lineTo(cx2-d, cy2+d); ctx.stroke();
+
+    // Sweep cone gradient
+    ctx.save();
+    ctx.translate(cx2, cy2);
+    ctx.rotate(sweep);
+    const coneAngle = Math.PI * 0.55;
+    const sg = ctx.createLinearGradient(0, -R, 0, 0);
+    sg.addColorStop(0, 'rgba(74,146,40,0)');
+    sg.addColorStop(1, 'rgba(74,146,40,0.16)');
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, R, -Math.PI/2, -Math.PI/2 + coneAngle);
+    ctx.closePath();
+    ctx.fillStyle = sg;
+    ctx.fill();
+    ctx.restore();
+
+    // Sweep line
+    ctx.save();
+    ctx.translate(cx2, cy2);
+    ctx.rotate(sweep);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -R);
+    ctx.strokeStyle = 'rgba(106,191,64,0.75)'; ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+
+    sweep += 0.028;
+
+    // Blips + trails
+    blips.forEach(b => {
+      b.angle += b.speed;
+
+      // Check if sweep just passed blip
+      let diff = ((sweep - b.angle) % (Math.PI*2) + Math.PI*2) % (Math.PI*2);
+      if (diff < 0.05) {
+        b.trail = [{angle: b.angle, dist: b.dist, alpha: 0.9}];
+      }
+      b.trail.forEach(t => { t.alpha *= 0.93; });
+      b.trail = b.trail.filter(t => t.alpha > 0.01);
+
+      const bx = cx2 + Math.cos(b.angle) * b.dist * R;
+      const by = cy2 + Math.sin(b.angle) * b.dist * R;
+
+      let alpha = diff > Math.PI*1.85 ? 0.95 : Math.max(0, 0.7 * (1 - diff/(Math.PI*2)));
+
+      if (alpha > 0.05) {
+        ctx.beginPath(); ctx.arc(bx, by, b.size, 0, Math.PI*2);
+        const baseCol = b.col === 'red' ? `rgba(184,24,24,${alpha})` : `rgba(74,146,40,${alpha})`;
+        ctx.fillStyle = baseCol;
+        ctx.fill();
+
+        // glow
+        ctx.beginPath(); ctx.arc(bx, by, b.size + 2, 0, Math.PI*2);
+        ctx.fillStyle = b.col === 'red'
+          ? `rgba(184,24,24,${alpha*0.2})`
+          : `rgba(74,146,40,${alpha*0.2})`;
+        ctx.fill();
+      }
+    });
+
+    // Center dot
+    ctx.beginPath(); ctx.arc(cx2, cy2, 2, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(218,160,24,0.6)'; ctx.fill();
+
+    // Border
+    ctx.beginPath(); ctx.arc(cx2, cy2, R, 0, Math.PI*2);
+    ctx.strokeStyle = 'rgba(44,58,20,0.7)'; ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  drawRadar();
+}
+
+// ═══════════════════════════════════════════════════════
+//  3D HOME SCENE
+// ═══════════════════════════════════════════════════════
+function initHome3D() {
+  const canvas = document.getElementById('canvas-3d');
+  if (!canvas || !window.THREE) return;
+
+  const W = window.innerWidth, H = window.innerHeight - 46;
+  canvas.width = W; canvas.height = H;
+
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setSize(W, H, false);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setClearColor(0x060808, 1);
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x060808, 0.028);
+
+  const camera = new THREE.PerspectiveCamera(52, W/H, 0.1, 200);
+  camera.position.set(0, 2.2, 7);
+  camera.lookAt(0, 0, 0);
+
+  // ── GROUND GRID ──
+  const gGeo = new THREE.PlaneGeometry(80, 80, 48, 48);
+  const gMat = new THREE.MeshBasicMaterial({
+    color: 0x1e2810, wireframe:true, transparent:true, opacity:0.5
+  });
+  const grid = new THREE.Mesh(gGeo, gMat);
+  grid.rotation.x = -Math.PI/2; grid.position.y = -3;
+  scene.add(grid);
+
+  const g2 = new THREE.Mesh(
+    new THREE.PlaneGeometry(80, 80, 14, 14),
+    new THREE.MeshBasicMaterial({color:0x2c3a14, wireframe:true, transparent:true, opacity:0.18})
+  );
+  g2.rotation.x = -Math.PI/2; g2.position.y = -2.97;
+  scene.add(g2);
+
+  // ── MOUNTAINS ──
+  function addMountain(x, h, w, z) {
+    const pts = [
+      new THREE.Vector3(x - w/2, -3, z),
+      new THREE.Vector3(x, h - 3, z),
+      new THREE.Vector3(x + w/2, -3, z),
+    ];
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    geo.setIndex([0,1,2]);
+    scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color:0x121808, transparent:true, opacity:0.95, side:THREE.FrontSide})));
+    const lGeo = new THREE.BufferGeometry().setFromPoints([...pts, pts[0]]);
+    scene.add(new THREE.Line(lGeo, new THREE.LineBasicMaterial({color:0x1e2810, transparent:true, opacity:0.55})));
+  }
+  const mz = -20;
+  addMountain(-9,  5.5, 6.5, mz); addMountain(-3.5, 8, 5.5, mz);
+  addMountain(2,   4.5, 4, mz);   addMountain(6.5,  7, 7, mz);
+  addMountain(12,  3.5, 5, mz);   addMountain(-14,  4, 4.5, mz);
+  addMountain(-18, 3,   4, mz+2);
+
+  // ── TARGETING RETICLES ──
+  function makeReticle(size, x, y, z, col=0x6a7a38) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    const mat = new THREE.LineBasicMaterial({color:col, transparent:true, opacity:0.55});
+    [[1,1],[-1,1],[-1,-1],[1,-1]].forEach(([sx,sy]) => {
+      const pts = [
+        new THREE.Vector3(sx*size*0.28, sy*size, 0),
+        new THREE.Vector3(sx*size, sy*size, 0),
+        new THREE.Vector3(sx*size, sy*size*0.28, 0),
+      ];
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+    });
+    // center cross
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-size*0.14,0,0), new THREE.Vector3(size*0.14,0,0)
+    ]), mat));
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0,-size*0.14,0), new THREE.Vector3(0,size*0.14,0)
+    ]), mat));
+    return g;
+  }
+  const ret1 = makeReticle(0.75, 2.8, 0.6, -4.5, 0x8a9048);
+  const ret2 = makeReticle(0.5, -2.5, 0.3, -3.5, 0x5a6a28);
+  const ret3 = makeReticle(1.2, 0, 2, -8, 0x4a5820);
+  scene.add(ret1); scene.add(ret2); scene.add(ret3);
+
+  // ── WIREFRAME SHAPES ──
+  const octMesh = new THREE.Mesh(
+    new THREE.OctahedronGeometry(1.1, 0),
+    new THREE.MeshBasicMaterial({color:0x2c3a14, wireframe:true, transparent:true, opacity:0.55})
+  );
+  octMesh.position.set(4.5, -0.3, -4.5);
+  scene.add(octMesh);
+
+  const tetMesh = new THREE.Mesh(
+    new THREE.TetrahedronGeometry(0.9, 0),
+    new THREE.MeshBasicMaterial({color:0x4a5820, wireframe:true, transparent:true, opacity:0.45})
+  );
+  tetMesh.position.set(-5, 0.6, -3.8);
+  scene.add(tetMesh);
+
+  // Crate boxes
+  function addBox(w, h, d, x, y, z) {
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(w,h,d),
+      new THREE.MeshBasicMaterial({color:0x1e2810, wireframe:true, transparent:true, opacity:0.5})
+    );
+    m.position.set(x,y,z);
+    scene.add(m);
+    return m;
+  }
+  const box1 = addBox(1.2,1.2,1.2, -6.5,-1.5,-6.5);
+  const box2 = addBox(0.8,2,0.8,    7.5,-1.2,-5.5);
+  addBox(2.2, 0.4, 2.2, 0, -2.8, -9);
+
+  // ── SCAN RING ──
+  const scanRing = new THREE.Mesh(
+    new THREE.TorusGeometry(4, 0.02, 8, 90),
+    new THREE.MeshBasicMaterial({color:0x2c3a14, transparent:true, opacity:0.3})
+  );
+  scanRing.position.set(0,-1,-12);
+  scanRing.rotation.x = Math.PI/2;
+  scene.add(scanRing);
+
+  // ── HORIZONTAL SCAN BEAM ──
+  const beamGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(-25, 0, -12), new THREE.Vector3(25, 0, -12)
+  ]);
+  const beam = new THREE.Line(beamGeo, new THREE.LineBasicMaterial({color:0x3a4818, transparent:true, opacity:0.5}));
+  beam.position.y = -2;
+  scene.add(beam);
+
+  // VERTICAL SCAN BEAM
+  const vBeamGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0,-6,-10), new THREE.Vector3(0,4,-10)
+  ]);
+  const vBeam = new THREE.Line(vBeamGeo, new THREE.LineBasicMaterial({color:0x2c3418, transparent:true, opacity:0.4}));
+  vBeam.position.x = -8;
+  scene.add(vBeam);
+
+  // ── PARTICLES ──
+  const ptGeo = new THREE.BufferGeometry();
+  const ptN = 400;
+  const ptPos = new Float32Array(ptN * 3);
+  for (let i = 0; i < ptN; i++) {
+    ptPos[i*3]   = (Math.random()-0.5) * 36;
+    ptPos[i*3+1] = (Math.random()-0.5) * 12;
+    ptPos[i*3+2] = (Math.random()-0.5) * 24 - 6;
+  }
+  ptGeo.setAttribute('position', new THREE.BufferAttribute(ptPos, 3));
+  const ptMesh = new THREE.Points(ptGeo, new THREE.PointsMaterial({color:0x4a5820, size:0.04, transparent:true, opacity:0.45}));
+  scene.add(ptMesh);
+
+  // ── ATMOSPHERE LINES ──
+  for (let i = 0; i < 4; i++) {
+    const lGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-22, (i-1.5)*2.5, -14),
+      new THREE.Vector3(22,  (i-1.5)*2.5, -14),
+    ]);
+    scene.add(new THREE.Line(lGeo, new THREE.LineBasicMaterial({color:0x121808, transparent:true, opacity:0.3})));
+  }
+
+  let frame = 0, mX = 0, mY = 0;
+  let beamDir = 1, vBeamDir = 1;
+  window.addEventListener('mousemove', e => {
+    mX = (e.clientX / window.innerWidth - 0.5) * 2;
+    mY = -(e.clientY / window.innerHeight - 0.5) * 2;
+  });
+
+  function anim3D() {
+    if (!document.getElementById('win-home').classList.contains('active')) return;
+    requestAnimationFrame(anim3D);
+    frame++;
+
+    octMesh.rotation.x += 0.005; octMesh.rotation.y += 0.008;
+    tetMesh.rotation.y -= 0.007; tetMesh.rotation.z += 0.004;
+    box1.rotation.y += 0.004; box2.rotation.y -= 0.003;
+    ret1.rotation.z += 0.004; ret2.rotation.z -= 0.005; ret3.rotation.z += 0.002;
+    scanRing.rotation.z += 0.003;
+    ptMesh.rotation.y += 0.0002;
+
+    // Grid scroll (forward motion)
+    grid.position.z = (frame * 0.014) % 1.5;
+
+    // Beam sweeps
+    beam.position.y += 0.012 * beamDir;
+    if (beam.position.y > 1.8 || beam.position.y < -3.2) beamDir *= -1;
+
+    vBeam.position.x += 0.01 * vBeamDir;
+    if (vBeam.position.x > 10 || vBeam.position.x < -10) vBeamDir *= -1;
+
+    // Camera parallax
+    camera.position.x += (mX * 0.45 - camera.position.x) * 0.035;
+    camera.position.y += (-mY * 0.22 + 2.2 - camera.position.y) * 0.035;
+    camera.lookAt(0, 0, 0);
+
+    renderer.render(scene, camera);
+  }
+  anim3D();
+
+  // Re-trigger on tab click
+  document.getElementById('tab-home').addEventListener('click', () => anim3D());
+
+  window.addEventListener('resize', () => {
+    const W2 = window.innerWidth, H2 = window.innerHeight - 46;
+    canvas.width = W2; canvas.height = H2;
+    canvas.style.width = W2+'px'; canvas.style.height = H2+'px';
+    renderer.setSize(W2, H2, false);
+    camera.aspect = W2/H2; camera.updateProjectionMatrix();
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  3D GLOBE (ALLIES)
+// ═══════════════════════════════════════════════════════
+function initGlobe() {
+  const canvas = document.getElementById('canvas-globe');
+  if (!canvas || canvas._inited || !window.THREE) return;
+  canvas._inited = true;
+
+  const W = canvas.width, H = canvas.height;
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setSize(W, H); renderer.setClearColor(0x000000, 0);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(48, W/H, 0.1, 100);
+  camera.position.z = 3.4;
+
+  // Globe wireframe
+  const globe = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 30, 30),
+    new THREE.MeshBasicMaterial({color:0x1e2810, wireframe:true, transparent:true, opacity:0.45})
+  );
+  scene.add(globe);
+
+  // Equator
+  const eq = new THREE.Mesh(
+    new THREE.TorusGeometry(1.02, 0.007, 8, 90),
+    new THREE.MeshBasicMaterial({color:0x3a4818, transparent:true, opacity:0.55})
+  );
+  scene.add(eq);
+
+  // Tropic rings
+  [-30, 30].forEach(lat => {
+    const phi = (90 - lat) * Math.PI / 180;
+    const r = Math.sin(phi);
+    const y = Math.cos(phi);
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(r, 0.005, 8, 80),
+      new THREE.MeshBasicMaterial({color:0x2c3414, transparent:true, opacity:0.35})
+    );
+    ring.position.y = y; ring.rotation.x = Math.PI/2;
+    globe.add(ring);
+  });
+
+  // Orbit ring
+  const orb = new THREE.Mesh(
+    new THREE.TorusGeometry(1.5, 0.007, 8, 90),
+    new THREE.MeshBasicMaterial({color:0x2c3414, transparent:true, opacity:0.28})
+  );
+  orb.rotation.x = Math.PI/4; scene.add(orb);
+
+  // Second orbit
+  const orb2 = new THREE.Mesh(
+    new THREE.TorusGeometry(1.8, 0.005, 8, 80),
+    new THREE.MeshBasicMaterial({color:0x1e2810, transparent:true, opacity:0.18})
+  );
+  orb2.rotation.z = Math.PI/3; scene.add(orb2);
+
+  // Location markers
+  [
+    {lat:35,  lon:-80,  col:0x4a9228},  // DTF — US east
+    {lat:52,  lon:0,    col:0x4a9228},  // MTFR — UK
+    {lat:-5,  lon:23,   col:0xb81818},  // BSB — hostile
+  ].forEach(m => {
+    const phi = (90 - m.lat) * Math.PI / 180;
+    const theta = (m.lon + 180) * Math.PI / 180;
+    const x = -(Math.sin(phi) * Math.cos(theta));
+    const z =   Math.sin(phi) * Math.sin(theta);
+    const y =   Math.cos(phi);
+
+    const mk = new THREE.Mesh(
+      new THREE.SphereGeometry(0.04, 8, 8),
+      new THREE.MeshBasicMaterial({color:m.col})
+    );
+    mk.position.set(x, y, z); globe.add(mk);
+
+    const pg = new THREE.Mesh(
+      new THREE.TorusGeometry(0.08, 0.008, 6, 28),
+      new THREE.MeshBasicMaterial({color:m.col, transparent:true, opacity:0.55})
+    );
+    pg.position.set(x,y,z); pg.lookAt(0,0,0); globe.add(pg);
+  });
+
+  // Ambient particles
+  const pG = new THREE.BufferGeometry();
+  const pN = 80;
+  const pP = new Float32Array(pN * 3);
+  for (let i = 0; i < pN; i++) {
+    const r = 1.7 + Math.random() * 0.7;
+    const t = Math.random() * Math.PI * 2;
+    const p = Math.random() * Math.PI;
+    pP[i*3] = r*Math.sin(p)*Math.cos(t);
+    pP[i*3+1] = r*Math.cos(p);
+    pP[i*3+2] = r*Math.sin(p)*Math.sin(t);
+  }
+  pG.setAttribute('position', new THREE.BufferAttribute(pP, 3));
+  scene.add(new THREE.Points(pG, new THREE.PointsMaterial({color:0x4a5820, size:0.022, transparent:true, opacity:0.5})));
+
+  (function animG() {
+    requestAnimationFrame(animG);
+    globe.rotation.y += 0.004;
+    orb.rotation.z += 0.0018; orb2.rotation.y += 0.001;
+    renderer.render(scene, camera);
+  })();
+}
+</script>
+</body>
+</html>
